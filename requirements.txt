@@ -1,0 +1,8 @@
+# ChromaShield AI - Python Dependencies (Python 3.10 - 3.12 recommended on Windows)
+streamlit>=1.38.0
+tensorflow>=2.16.0
+opencv-python>=4.9.0
+pyserial>=3.5
+pillow>=10.0.0
+numpy>=1.26.0,<2.2.0
+pandas>=2.0.0

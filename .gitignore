@@ -1,0 +1,26 @@
+
+# Python virtual environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Trained model files (can be regenerated)
+models/*.keras
+models/*.h5
+models/*.json
+!models/.gitkeep
+
+# Temporary files
+*.log

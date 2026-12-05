@@ -1,0 +1,12 @@
+[theme]
+base = "dark"
+primaryColor = "#2E8B57"
+backgroundColor = "#0B1116"
+secondaryBackgroundColor = "#111921"
+textColor = "#E5E7EB"
+
+[server]
+folderWatchBlacklist = [".venv"]
+
+[browser]
+gatherUsageStats = false
