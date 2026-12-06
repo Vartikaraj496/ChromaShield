@@ -497,12 +497,16 @@ def render_header_and_kpis() -> None:
         else ("Model Missing" if not clf.is_loaded else "—")
     )
     fabric_text = active_profile["fabric_color_name"] if active_profile else "Standby (Neutral)"
+    wokwi_active = esp32.last_mode == "WOKWI (MQTT)" and not force_demo
     esp_text = (
         f"Connected ({esp32.port})"
         if esp32.is_connected
-        else "Disconnected (Simulated)"
+        else ("Wokwi via MQTT" if wokwi_active else "Disconnected (Simulated)")
     )
-    mode_text = "Hardware Mode" if is_hardware_active else "Demo Mode"
+    mode_text = (
+        "Hardware Mode" if is_hardware_active
+        else ("Wokwi Simulation" if wokwi_active else "Demo Mode")
+    )
 
     k1, k2, k3, k4, k5 = st.columns(5)
     cards = [

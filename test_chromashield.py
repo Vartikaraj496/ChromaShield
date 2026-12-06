@@ -105,7 +105,7 @@ class TestDecisionLogic(unittest.TestCase):
 
 class TestESP32Controller(unittest.TestCase):
     def test_demo_mode_when_disconnected(self) -> None:
-        ctrl = ESP32Controller()
+        ctrl = ESP32Controller(use_mqtt=False)
         self.assertFalse(ctrl.is_connected)
 
         res = ctrl.send_command("GREEN", simulate_if_disconnected=True)
@@ -116,7 +116,7 @@ class TestESP32Controller(unittest.TestCase):
         self.assertIn("NOT changed", res.message)
 
     def test_mocked_hardware_serial_write(self) -> None:
-        ctrl = ESP32Controller()
+        ctrl = ESP32Controller(use_mqtt=False)
         mock_serial = MagicMock()
         mock_serial.is_open = True
         mock_serial.in_waiting = 1

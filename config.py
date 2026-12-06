@@ -80,3 +80,14 @@ DEFAULT_BAUD_RATE = 115200
 BAUD_RATE_OPTIONS = [9600, 57600, 115200, 230400]
 SERIAL_TIMEOUT_SECONDS = 1.0
 COMMAND_LINE_ENDING = "\n"
+
+# ---------------------------------------------------------------------------
+# Wokwi Simulation Link (MQTT)
+# ---------------------------------------------------------------------------
+# When no USB ESP32 is connected, commands are published over MQTT so the
+# Wokwi virtual ESP32 can receive them. Topic MUST match MQTT_TOPIC in the sketch.
+MQTT_ENABLED = True
+MQTT_BROKER = "broker.hivemq.com"
+MQTT_PORT = 1883
+MQTT_TOPIC = "chromashield/demo/control/a91f62c8"
+MQTT_TIMEOUT_SECONDS = 5

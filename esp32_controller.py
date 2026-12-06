@@ -17,8 +17,20 @@ from config import (
     COMMAND_LINE_ENDING,
     COMMAND_MAP,
     DEFAULT_BAUD_RATE,
+    MQTT_BROKER,
+    MQTT_ENABLED,
+    MQTT_PORT,
+    MQTT_TIMEOUT_SECONDS,
+    MQTT_TOPIC,
     SERIAL_TIMEOUT_SECONDS,
 )
+
+try:
+    import paho.mqtt.client as mqtt_client
+    PAHO_AVAILABLE = True
+except ImportError:
+    mqtt_client = None  # type: ignore[assignment]
+    PAHO_AVAILABLE = False
 
 try:
     import serial
@@ -47,8 +59,13 @@ class SerialActionResult:
 class ESP32Controller:
     """Manages USB serial communication with the ESP32, with Demo Mode fallback."""
 
-    def __init__(self, command_map: Optional[Dict[str, str]] = None) -> None:
+    def __init__(
+        self,
+        command_map: Optional[Dict[str, str]] = None,
+        use_mqtt: bool = MQTT_ENABLED,
+    ) -> None:
         self.command_map: Dict[str, str] = dict(command_map or COMMAND_MAP)
+        self.use_mqtt: bool = use_mqtt
         self._serial_conn = None
         self.port: Optional[str] = None
         self.baud_rate: int = DEFAULT_BAUD_RATE
@@ -141,6 +158,12 @@ class ESP32Controller:
         if not clean_cmd:
             raise ValueError("Command cannot be empty.")
 
+        # Wokwi simulation link: publish over MQTT when no USB ESP32 is connected
+        if self.use_mqtt and not force_demo_mode and not self.is_connected:
+            mqtt_result = self._send_via_mqtt(clean_cmd, timestamp)
+            if mqtt_result.success:
+                return mqtt_result
+
         if force_demo_mode or not self.is_connected:
             if not simulate_if_disconnected and not force_demo_mode:
                 result = SerialActionResult(
@@ -220,3 +243,47 @@ class ESP32Controller:
             )
             self.command_history.append(result)
             return result
+
+    def _send_via_mqtt(self, clean_cmd: str, timestamp: str) -> SerialActionResult:
+        """Publish a command to the Wokwi virtual ESP32 through the MQTT broker."""
+        target = f"{MQTT_BROKER}:{MQTT_PORT}/{MQTT_TOPIC}"
+        if not PAHO_AVAILABLE:
+            self.last_error = "paho-mqtt is not installed. Run: pip install paho-mqtt"
+            return SerialActionResult(
+                success=False, simulated=False, mode="WOKWI (MQTT)", command=clean_cmd,
+                port=target, baud_rate=None, response="", message=self.last_error,
+                timestamp=timestamp,
+            )
+        try:
+            try:  # paho-mqtt 2.x
+                client = mqtt_client.Client(mqtt_client.CallbackAPIVersion.VERSION2)
+            except AttributeError:  # paho-mqtt 1.x
+                client = mqtt_client.Client()
+            client.connect(MQTT_BROKER, MQTT_PORT, keepalive=60)
+            client.loop_start()
+            try:
+                info = client.publish(MQTT_TOPIC, payload=clean_cmd, qos=1, retain=True)
+                info.wait_for_publish(timeout=MQTT_TIMEOUT_SECONDS)
+                if not info.is_published():
+                    raise TimeoutError("broker did not confirm the message in time")
+            finally:
+                client.loop_stop()
+                client.disconnect()
+            self.last_command = clean_cmd
+            self.last_mode = "WOKWI (MQTT)"
+            self.last_error = None
+            result = SerialActionResult(
+                success=True, simulated=False, mode="WOKWI (MQTT)", command=clean_cmd,
+                port=target, baud_rate=None, response="PUBLISHED",
+                message=f"Published '{clean_cmd}' to Wokwi ESP32 via MQTT ({MQTT_TOPIC}).",
+                timestamp=timestamp,
+            )
+            self.command_history.append(result)
+            return result
+        except Exception as exc:
+            self.last_error = f"MQTT publish failed: {exc}"
+            return SerialActionResult(
+                success=False, simulated=False, mode="WOKWI (MQTT)", command=clean_cmd,
+                port=target, baud_rate=None, response="", message=self.last_error,
+                timestamp=timestamp,
+            )
